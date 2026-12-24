@@ -35,6 +35,8 @@ The Express server serves the built dashboard and Socket.IO on the same port. It
 
 ## Hosted testing
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FAditya-Talreja%2FPHASR)
+
 The included render.yaml describes a Render Free web service. Connect the GitHub repository to Render and create a Blueprint, or create a Node web service with build command `npm ci && npm run build` and start command `npm start`. Use the resulting HTTPS address to create a room and share its invitation link.
 
 Render Free can sleep after inactivity and may restart. Rooms are held in memory and disappear on restart. Hosted testing uses the internet, so timing will differ from a local Ethernet or Wi-Fi setup. A static GitHub Pages site alone cannot run the Node and Socket.IO server.

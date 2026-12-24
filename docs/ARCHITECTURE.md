@@ -43,7 +43,7 @@ The shared timeline reduces the influence of message arrival differences. It can
 
 ## Transport and deployment
 
-Socket.IO uses WebSocket with polling fallback through the Vite development proxy on the host’s LAN address. The backend provides LAN addresses for invitation links. The client dev server and backend bind to network interfaces during local testing. A production build will need to serve the Vite output from Express so clients use one host and origin. Keep the service on a trusted private network. Do not expose an unauthenticated development server to the public internet.
+Socket.IO uses WebSocket with polling fallback through the Vite development proxy on the host’s LAN address. The backend provides LAN addresses for invitation links. The client dev server and backend bind to network interfaces during local testing. Keep the development server on a trusted private network.
 
 For optional hosted testing, Express serves the Vite build from dist/ and Socket.IO shares its origin and port. The Render blueprint uses one free web service. Hosted invitation links retain the public origin. Rooms remain in memory and are lost when the process restarts. Local LAN use remains available without a cloud provider.
 
