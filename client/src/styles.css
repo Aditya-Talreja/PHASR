@@ -1,0 +1,101 @@
+:root {
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #f1f0ed;
+  background: #101012;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 20% -15%, #322e38 0, transparent 52%), linear-gradient(145deg, #151517, #0d0d0f 74%) }
+button, input, select { font: inherit }
+button { cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease }
+button:disabled { cursor: wait; opacity: .5 }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c8b9f5; outline-offset: 3px }
+.setup-shell { min-height: 100vh; display: flex; flex-direction: column }
+.topbar { height: 72px; display: flex; align-items: center; gap: 22px; padding: 0 clamp(20px, 6vw, 88px); border-bottom: 1px solid #303034; background: #171719c9 }
+.brand { display: flex; align-items: center; gap: 10px; color: #f1f0ed; text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -1px }
+.brand-mark { width: 34px; height: 34px; display: grid; place-items: center; color: #1b1726; background: linear-gradient(145deg, #e0d4ff, #a796db); border-radius: 9px; font-weight: 800 }
+.top-label { color: #a29fa1; font-size: 13px }
+.connection { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #c6c2c9; font-size: 12px }
+.connection i, .status-dot, .room-live i { width: 8px; height: 8px; border-radius: 50%; background: #8bd7a5; box-shadow: 0 0 12px #8bd7a544 }
+.connection.online { color: #bdd8c7 }
+.welcome { width: min(940px, 100%); margin: auto; padding: 58px 28px 76px }
+.welcome.narrow { width: min(620px, 100%) }
+.eyebrow { color: #b6a9d1; font-size: 10px; font-weight: 700; letter-spacing: 1.7px }
+h1 { margin: 20px 0 16px; font-size: clamp(44px, 7vw, 76px); font-weight: 580; letter-spacing: -4.5px; line-height: .98 }
+h2 { margin: 7px 0; font-size: 21px; letter-spacing: -.8px; font-weight: 600 }
+.intro { max-width: 520px; color: #aaa6ab; font-size: 15px; line-height: 1.7 }
+.entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; max-width: 720px; margin-top: 34px }
+.entry-card { padding: 22px; border: 1px solid #343238; border-radius: 12px; background: linear-gradient(145deg, #201f23, #18181b 70%); box-shadow: inset 0 1px #ffffff08 }
+.entry-card > p:not(.eyebrow) { color: #99959c; font-size: 13px; line-height: 1.55; min-height: 41px }
+.entry-card button { margin-top: 20px }
+.primary, .secondary, .danger-button, .back-button { min-height: 42px; padding: 10px 15px; border-radius: 7px }
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 16px; color: #17141d; background: linear-gradient(180deg, #e0d6fa, #bdb0e7); border: 1px solid #d0c2f3; font-weight: 650; box-shadow: inset 0 1px #ffffff70, 0 3px 12px #0003 }
+.primary:hover { background: linear-gradient(180deg, #eee6ff, #cfc2f6) }
+.secondary { color: #ddd8e5; background: #29272d; border: 1px solid #49454f; font-weight: 600 }
+.secondary:hover { background: #343138; border-color: #625b6b }
+.host-card { display: flex; flex-direction: column; align-items: flex-start }
+.host-card .primary { margin-top: auto }
+.field-label { display: block; margin: 17px 0 6px; color: #c3bec8; font-size: 12px; font-weight: 600 }
+.field-label span { color: #77737b; font-weight: 400; margin-left: 5px }
+input, select { min-width: 0; width: 100%; color: #f0edf4; background: #121215; border: 1px solid #3b3940; border-radius: 7px; padding: 10px 11px }
+input::placeholder { color: #67636b }
+.code-input { font: 600 20px Consolas, monospace; letter-spacing: 3px; text-transform: uppercase }
+.entry-card form .secondary { width: 100% }
+.error-message { max-width: 720px; margin-top: 14px; color: #f0a5a8; font-size: 13px }
+.back-button { margin: 0 0 28px; padding: 4px 0; color: #a7a1ad; border: 0; background: none }
+.back-button:hover { color: #e8e1ef }
+.join-form { max-width: 420px; margin-top: 27px }
+.join-form .primary { width: 100%; margin-top: 22px }
+.room-page { width: min(1160px, 100%); margin: auto; padding: 48px 28px 70px }
+.room-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 30px }
+.room-heading h1 { margin-top: 11px; font-size: clamp(38px, 5vw, 58px) }
+.room-heading .intro { font-size: 14px }
+.danger-button { color: #e5b6ba; background: #2a2024; border: 1px solid #54383d; font-weight: 600 }
+.danger-button:hover { background: #3a252a; border-color: #76444d }
+.room-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 14px; align-items: start }
+.invite-card, .display-list { min-height: 286px }
+.room-code { display: block; margin: 17px 0 5px; font: 600 clamp(38px, 6vw, 53px) Consolas, monospace; letter-spacing: 8px; color: #e4d9ff }
+.card-copy { min-height: auto !important; margin-top: 8px }
+.invite-row { display: flex; gap: 8px; margin-top: 18px }
+.invite-row input { font-size: 12px; color: #c1bbc8 }
+.copy-button { margin: 0 !important; white-space: nowrap }
+.network-choice { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 15px; color: #aaa6ab; font-size: 12px }
+.network-choice select { width: auto; min-width: 150px; max-width: 55%; padding: 7px 8px; font-size: 12px }
+.inline-note { margin-top: 13px; color: #b6a58b !important; font-size: 11px !important; min-height: 0 !important }
+.list-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #333137; padding-bottom: 17px }
+.list-heading h2 { font: 600 30px Consolas, monospace; margin-top: 6px }
+.list-heading h2 span { color: #77737b; font-size: 13px; font-family: Inter, sans-serif; font-weight: 400 }
+.room-live { display: flex; align-items: center; gap: 7px; color: #a9c6b2; font-size: 9px; letter-spacing: 1px; font-weight: 700 }
+.room-live i { width: 6px; height: 6px }
+.device-row { min-height: 58px; display: flex; align-items: center; gap: 11px; border-bottom: 1px solid #2e2c31 }
+.device-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; background: #342e40; color: #d7c9f5; font: 600 12px Consolas, monospace }
+.display-icon { background: #252c2a; color: #aad7bd }
+.device-row strong, .device-row small { display: block }
+.device-row strong { font-size: 12px; font-weight: 600 }
+.device-row small { margin-top: 2px; color: #85818a; font-size: 10px }
+.device-state { margin-left: auto; color: #a9c6b2; font-size: 10px }
+.device-state.offline { color: #d1a78a }
+.empty-devices { display: grid; justify-items: center; gap: 5px; padding: 35px 5px 20px; color: #c5c0c8; font-size: 12px }
+.empty-devices small { color: #827e85; font-size: 11px }
+.display-welcome { text-align: left }
+.display-welcome .setup-status { width: min(410px, 100%); display: flex; align-items: center; gap: 13px; margin-top: 28px; padding: 15px 18px; border: 1px solid #343238; border-radius: 11px; background: linear-gradient(145deg, #201f23, #18181b) }
+.setup-status strong, .setup-status small { display: block }
+.setup-status strong { font-size: 13px; font-weight: 600 }
+.setup-status small { color: #98949a; margin-top: 3px; font-size: 11px }
+.leave-button { margin-top: 18px }
+footer { display: flex; justify-content: space-between; padding: 18px clamp(20px, 6vw, 88px); border-top: 1px solid #29292c; color: #76737a; font-size: 9px; letter-spacing: 1.3px }
+@media (max-width: 720px) {
+  .room-layout { grid-template-columns: 1fr }
+  .room-page { padding: 34px 16px 50px }
+}
+@media (max-width: 540px) {
+  .topbar { gap: 12px }
+  .top-label { display: none }
+  .welcome { padding: 45px 18px 58px }
+  h1 { letter-spacing: -3px }
+  .entry-grid { grid-template-columns: 1fr }
+  .room-heading { flex-direction: column }
+  footer { font-size: 8px; letter-spacing: .8px }
+}

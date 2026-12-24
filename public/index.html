@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101012">
+  <title>Luma — Lighting desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 32 32"><path d="M7 23 14 9h4l-7 14zM15 23l7-14h4l-7 14z" fill="currentColor"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-8 8M10 20H4v-6m0 6 8-8"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m4 0h1m4 0h2M6 12h1m4 0h1m4 0h2M8 16h8"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v5m-7 4v-4h14v4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9m-5-6a8 8 0 1 0 10 0"/></symbol>
+    <symbol id="i-solid" viewBox="0 0 32 20"><path d="M3 10h26"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 32 20"><path d="M2 10c5 0 4-8 9-8s5 16 10 16 5-8 9-8"/></symbol>
+    <symbol id="i-strobe" viewBox="0 0 32 20"><path d="M2 17h7V3h8v14h7V3h6"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 32 20"><path d="M7 15a8 8 0 0 1 15-9l3 3m0-5v5h-5M25 15A8 8 0 0 1 10 6L7 3m0 5V3h5"/></symbol>
+  </svg>
+  <main id="console">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Luma home"><span class="brand-mark"><svg><use href="#i-mark"/></svg></span><span>Luma</span></a>
+      <span class="top-divider"></span><span class="top-label">Lighting desk</span>
+      <div class="top-actions">
+        <span class="connection" id="connection"><i></i><span>Connecting</span></span>
+        <button class="icon-button" id="network" title="Network settings" aria-label="Network settings"><svg><use href="#i-network"/></svg></button>
+        <button class="icon-button" id="keymap" title="Keyboard map" aria-label="Keyboard map"><svg><use href="#i-keys"/></svg></button>
+      </div>
+    </header>
+    <div class="workspace">
+      <div class="heading">
+        <div><div class="eyebrow"><span class="rule"></span> CONTROL ROOM</div><h1>Lighting desk</h1><p>Color, intensity and effects for your connected screens.</p></div>
+        <div class="output-actions">
+          <button class="primary" id="openOutput"><svg><use href="#i-expand"/></svg> Open output <kbd data-binding="output"></kbd></button>
+          <span id="outputNotice" role="status">In output, press <kbd data-binding="fullscreen"></kbd> for fullscreen</span>
+        </div>
+      </div>
+      <div class="desk-grid">
+        <div class="left-column">
+          <section class="panel monitor-panel">
+            <div class="section-head"><div><div class="eyebrow">01 / MONITOR</div><h2>Live output</h2></div><span class="status-tag" id="outputStatus"><i></i> Active</span></div>
+            <div class="monitor-frame"><div class="monitor-screen" id="preview"><span class="screen-corner tl"></span><span class="screen-corner tr"></span><span class="screen-corner bl"></span><span class="screen-corner br"></span></div></div>
+            <div class="monitor-meta"><span><i id="swatch"></i><b id="hex">#506EFF</b></span><span id="modeLabel">Solid</span></div>
+            <div class="intensity-head"><div><h3>Master intensity</h3><p>Overall light level</p></div><output id="brightnessValue">100%</output></div>
+            <input id="brightness" type="range" min="0" max="100" value="100" aria-label="Master intensity">
+            <button class="blackout" id="blackout"><span><svg><use href="#i-power"/></svg> <b>Blackout</b></span><kbd data-binding="blackout"></kbd></button>
+          </section>
+          <section class="panel cue-panel">
+            <div class="section-head"><div><div class="eyebrow">02 / PALETTE</div><h2>Color cues</h2></div><span class="subtle">4 cues</span></div>
+            <div id="cues" class="cues"></div>
+          </section>
+        </div>
+        <section class="panel engine-panel">
+          <div class="section-head"><div><div class="eyebrow">03 / COLOR</div><h2>RGB mixer</h2></div><span class="badge">8 BIT</span></div>
+          <div id="channels"></div>
+          <div class="section-divider"></div>
+          <div class="section-head"><div><div class="eyebrow">04 / EFFECTS</div><h2>Light modes</h2></div></div>
+          <div class="modes" id="modes"></div>
+          <div class="rate-head"><label for="rate">Effect speed</label><output id="rateValue">1.00 Hz</output></div>
+          <input id="rate" type="range" min="0.25" max="3" step="0.05" value="1" aria-label="Effect speed">
+          <p class="safety">Flashing can trigger seizures. Warn viewers before using flashing effects.</p>
+        </section>
+      </div>
+      <footer class="key-strip">
+        <div class="key-strip-main"><svg><use href="#i-keys"/></svg><span><kbd data-binding="red"></kbd> <kbd data-binding="green"></kbd> <kbd data-binding="blue"></kbd> select channel</span><span><kbd data-binding="up"></kbd> <kbd data-binding="down"></kbd> adjust</span><span><kbd data-binding="help"></kbd> help</span></div>
+        <button class="text-button" id="editKeys">Edit key map <span>↗</span></button>
+      </footer>
+    </div>
+  </main>
+  <div id="output" hidden tabindex="0" aria-label="Lighting output">
+    <div id="outputColor"></div>
+    <div id="outputToast" role="status"></div>
+    <div id="outputHelp" hidden><div class="help-card"><div class="eyebrow">LUMA / OUTPUT</div><h2>Keyboard controls</h2><div id="outputKeys"></div><p>Press the help key again to close.</p></div></div>
+  </div>
+  <dialog id="networkDialog"><div class="dialog-head"><h2>Network sync</h2><button class="icon-button close" aria-label="Close">×</button></div><p>Open the host’s LAN address on each computer, then open an output on each screen.</p><div class="info-box" id="networkInfo"></div><p>Commands are scheduled 180 ms ahead. Network and display delays still apply. Use a trusted private network.</p><button class="primary close">Done</button></dialog>
+  <dialog id="keysDialog"><div class="dialog-head"><h2>Keyboard map</h2><button class="icon-button close" aria-label="Close">×</button></div><p>Select a key to change it, then press a new key. Bindings apply to this browser and its output windows.</p><div id="keyRows"></div><div class="dialog-actions"><button id="resetKeys">Reset defaults</button><button class="primary close">Done</button></div><p id="keyNotice" role="status"></p></dialog>
+</body>
+</html>
