@@ -4,7 +4,9 @@ const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
 const http = require('node:http');
+const { performance } = require('node:perf_hooks');
 const { Server } = require('socket.io');
+const lighting = require('./lighting.cjs');
 
 const app = express();
 const server = http.createServer(app);
@@ -32,14 +34,22 @@ function sendAck(ack, value) {
 function snapshot(room) {
   const displays = [...room.clients.values()].map(client => ({
     name: client.name,
-    online: Boolean(client.socketId)
+    online: Boolean(client.socketId),
+    fullscreen: Boolean(client.socketId && client.fullscreen),
+    clockRtt: client.socketId ? client.clockRtt ?? null : null
   }));
   return {
     code: room.code,
     hostConnected: Boolean(room.hostId),
+    lighting: room.lighting,
+    leadMs: schedulingLead(room),
     displayCount: displays.filter(client => client.online).length,
     displays
   };
+}
+function schedulingLead(room) {
+  const worst = Math.max(0, ...[...room.clients.values()].filter(c => c.socketId).map(c => c.clockRtt || 0));
+  return Math.min(1200, Math.max(180, Math.ceil(worst + 60)));
 }
 function broadcastRoom(room) {
   io.to(channel(room.code)).emit('room:status', snapshot(room));
@@ -90,6 +100,12 @@ app.get('/api/info', (_request, response) => {
 if (fs.existsSync(path.join(webBuild, 'index.html'))) app.use(express.static(webBuild));
 
 io.on('connection', socket => {
+  socket.on('clock:probe', (_payload, ack) => {
+    const t2 = performance.now();
+    const t3 = performance.now();
+    sendAck(ack, { t2, t3 });
+  });
+
   socket.on('room:create', (payload = {}, ack) => {
     if (socket.data.roomCode) {
       sendAck(ack, { ok: false, error: 'Leave the current room before creating another.' });
@@ -99,7 +115,7 @@ io.on('connection', socket => {
     const token = crypto.randomBytes(24).toString('base64url');
     const room = {
       code, hostId: socket.id, hostToken: token, hostTimer: null,
-      clients: new Map(), createdAt: Date.now(),
+      clients: new Map(), createdAt: Date.now(), lighting: lighting.defaults(),
       label: typeof payload.name === 'string' ? payload.name.slice(0, 32) : 'Luma room'
     };
     rooms.set(code, room);
@@ -185,11 +201,45 @@ io.on('connection', socket => {
     sendAck(ack, { ok: true });
   });
 
+  socket.on('lighting:update', (patch, ack) => {
+    const room = rooms.get(socket.data.roomCode);
+    if (!room || room.hostId !== socket.id) {
+      sendAck(ack, { ok: false, error: 'Only the host can control lighting.' });
+      return;
+    }
+    const next = lighting.updateLighting(room.lighting, patch, performance.now(), schedulingLead(room));
+    if (!next) { sendAck(ack, { ok: false, error: 'Invalid lighting update.' }); return; }
+    room.lighting = next;
+    io.to(channel(room.code)).emit('lighting:state', { code: room.code, lighting: next });
+    sendAck(ack, { ok: true, lighting: next });
+  });
+
+  socket.on('display:fullscreen', value => {
+    const room = rooms.get(socket.data.roomCode);
+    const client = room?.clients.get(socket.data.clientId);
+    if (socket.data.role !== 'display' || client?.socketId !== socket.id || typeof value !== 'boolean') return;
+    if (Boolean(client.fullscreen) === value) return;
+    client.fullscreen = value;
+    broadcastRoom(room);
+  });
+
+  socket.on('display:clock', value => {
+    const room = rooms.get(socket.data.roomCode);
+    const client = room?.clients.get(socket.data.clientId);
+    if (socket.data.role !== 'display' || client?.socketId !== socket.id) return;
+    const rtt = Number.isFinite(value) && value >= 0 && value <= 2000 ? Math.round(value) : null;
+    if (client.clockRtt === rtt) return;
+    client.clockRtt = rtt;
+    broadcastRoom(room);
+  });
+
   socket.on('disconnect', () => {
     const room = rooms.get(socket.data.roomCode);
     if (!room) return;
     if (socket.data.role === 'host' && room.hostId === socket.id) {
       room.hostId = null;
+      room.lighting = lighting.updateLighting(room.lighting, { blackout: true }, performance.now());
+      io.to(channel(room.code)).emit('lighting:state', { code: room.code, lighting: room.lighting });
       room.hostTimer = setTimeout(() => {
         if (rooms.get(room.code) === room && !room.hostId) disposeRoom(room, 'The host disconnected.');
       }, reconnectWindowMs);
@@ -199,6 +249,8 @@ io.on('connection', socket => {
       const client = room.clients.get(socket.data.clientId);
       if (!client || client.socketId !== socket.id) return;
       client.socketId = null;
+      client.fullscreen = false;
+      client.clockRtt = null;
       client.timer = setTimeout(() => {
         if (rooms.get(room.code) === room && !client.socketId) detachClient(room, client.clientId);
       }, reconnectWindowMs);

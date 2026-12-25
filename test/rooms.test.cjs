@@ -49,6 +49,55 @@ function nextEvent(socket, event, matches = () => true) {
   });
 }
 
+test('clock probes return ordered monotonic server timestamps to multiple clients', async t => {
+  const address = await startServer(t);
+  const clients = await Promise.all([connect(address, t), connect(address, t)]);
+  for (const socket of clients) {
+    const t1 = performance.now();
+    const { t2, t3 } = await emitAck(socket, 'clock:probe', {});
+    const t4 = performance.now();
+    assert.ok(Number.isFinite(t2) && t3 >= t2);
+    assert.ok((t4 - t1) - (t3 - t2) >= 0);
+  }
+});
+
+test('host schedules lighting for displays and strobe stays frequency limited', async t => {
+  const address = await startServer(t);
+  const host = await connect(address, t);
+  const created = await emitAck(host, 'room:create', {});
+  const display = await connect(address, t);
+  await emitAck(display, 'room:join', { code: created.code, clientId: 'display-light-test', name: 'Test' });
+  assert.equal((await emitAck(display, 'lighting:update', { brightness: 90 })).ok, false);
+  const strobe = await emitAck(host, 'lighting:update', { mode: 'strobe', rate: 20 });
+  assert.equal(strobe.ok, true);
+  assert.equal(strobe.lighting.rate, 3);
+  assert.equal(strobe.lighting.maxStrobeHz, 2);
+  const received = nextEvent(display, 'lighting:state', payload => payload.lighting.mode === 'pulse');
+  const result = await emitAck(host, 'lighting:update', { mode: 'pulse', rgb: [255, 0, 0] });
+  assert.equal(result.ok, true);
+  assert.deepEqual((await received).lighting, result.lighting);
+  assert.equal(result.lighting.mode, 'pulse');
+  assert.equal(result.lighting.version, 2);
+  const stop = await emitAck(host, 'lighting:update', { blackout: true });
+  assert.equal(stop.lighting.blackout, true);
+  assert.equal(stop.lighting.mode, 'solid');
+});
+
+test('display RTT informs the shared scheduling lead', async t => {
+  const address = await startServer(t);
+  const host = await connect(address, t);
+  const created = await emitAck(host, 'room:create', {});
+  const display = await connect(address, t);
+  await emitAck(display, 'room:join', { code: created.code, clientId: 'display-rtt-test', name: 'Phone' });
+  const reported = nextEvent(host, 'room:status', status => status.displays[0]?.clockRtt === 420);
+  display.emit('display:clock', 420);
+  const status = await reported;
+  assert.equal(status.leadMs, 480);
+  const probe = await emitAck(host, 'clock:probe', {});
+  const result = await emitAck(host, 'lighting:update', { mode: 'pulse' });
+  assert.ok(result.lighting.applyAt >= probe.t3 + 480);
+});
+
 test('host creates an invite code, displays join and reconnect in the room', async t => {
   const address = await startServer(t);
   const host = await connect(address, t);
