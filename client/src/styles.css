@@ -1935,3 +1935,17 @@ h1, h2, h3 { font-family: var(--font-display); }
     white-space: nowrap;
   }
 }
+/* Prevent accidental selection while operating the console. */
+.setup-shell {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.setup-shell :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.setup-shell input[type="range"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.setup-shell img { -webkit-user-drag: none; }

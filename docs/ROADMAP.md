@@ -19,24 +19,24 @@
 
 ## Milestone 3 — Clock synchronization
 
-- [ ] Implement t1/t2/t3/t4 ping-pong clock probes.
-- [ ] Estimate offset from repeated low-RTT samples.
-- [ ] Smooth corrections and periodically resynchronize.
+- [x] Implement t1/t2/t3/t4 ping-pong clock probes.
+- [x] Estimate offset from repeated low-RTT samples.
+- [x] Smooth corrections and periodically resynchronize.
 - [ ] Measure timing behavior on multiple computers.
 
 ## Milestone 4 — Lighting engine
 
-- [ ] Add fullscreen client rendering.
-- [ ] Add timestamped configuration updates.
-- [ ] Add local solid, strobe, fade and color patterns.
-- [ ] Add brightness, duty cycle and frequency limits.
-- [ ] Add photosensitivity warning and emergency stop.
+- [x] Add fullscreen client rendering.
+- [x] Add timestamped configuration updates.
+- [x] Add local solid, pulse, strobe and color cycle patterns.
+- [x] Add brightness, duty cycle and frequency limits.
+- [x] Add photosensitivity warning and emergency stop.
 
 ## Milestone 5 — Master dashboard
 
-- [ ] Add master color, speed, brightness and duty-cycle controls.
-- [ ] Add session start, pause, resume and stop.
-- [ ] Show connected clients and fullscreen status.
+- [x] Add master color, speed, brightness and duty-cycle controls.
+- [x] Add session start, pause, resume and stop.
+- [x] Show connected clients and fullscreen status.
 
 ## Milestone 6 — Lighting patterns
 

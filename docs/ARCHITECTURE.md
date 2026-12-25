@@ -27,9 +27,9 @@ The root package.json and package-lock.json describe the new setup and keep the 
 
 The future host dashboard will publish versioned lighting configurations. Client display windows will subscribe and render the effects locally. A small server on the host computer will keep session state, relay updates and provide the authoritative clock.
 
-Milestone 1 established the React/Vite and Express/Socket.IO project boundary. Milestone 2 adds a host-created six-character room, direct invite links, client joins, display status, and a 30-second reconnection window. The server keeps room state in memory, so restarting the process closes rooms. Lighting control and clock synchronization remain later milestones. The existing prototype stays available for reference.
+Milestone 1 established the React/Vite and Express/Socket.IO project boundary. Milestone 2 adds a host-created six-character room, direct invite links, client joins, display status, and a 30-second reconnection window. The server keeps room state in memory, so restarting the process closes rooms. Milestone 3 adds clock synchronization. The existing prototype stays available for reference.
 
-## Synchronization plan
+## Clock synchronization
 
 1. Each client sends a clock probe with local monotonic timestamp t1.
 2. The server records receive and send times t2 and t3, then replies.
@@ -41,15 +41,19 @@ Milestone 1 established the React/Vite and Express/Socket.IO project boundary. M
 
 The shared timeline reduces the influence of message arrival differences. It cannot guarantee zero latency or frame lock because clients have different display refresh rates, browser scheduling, network conditions and panel processing.
 
+The implemented `clock:probe` exchange uses Node and browser monotonic clocks. The browser collects eight initial probes, then probes every two seconds. It keeps up to 64 samples over 120 seconds, favors low-delay observations, rejects offset outliers and estimates bounded clock drift once enough time has elapsed. Corrections are slewed to keep the estimated server timeline monotonic. Reconnection and returning to a visible tab reset the estimate. The dashboard shows the lowest recent RTT and provides the estimated drift in its tooltip. Neither metric measures physical screen alignment.
+
 ## Transport and deployment
 
 Socket.IO uses WebSocket with polling fallback through the Vite development proxy on the host’s LAN address. The backend provides LAN addresses for invitation links. The client dev server and backend bind to network interfaces during local testing. Keep the development server on a trusted private network.
 
 For optional hosted testing, Express serves the Vite build from dist/ and Socket.IO shares its origin and port. The Render blueprint uses one free web service. Hosted invitation links retain the public origin. Rooms remain in memory and are lost when the process restarts. Local LAN use remains available without a cloud provider.
 
-## Future effect model
+## Lighting model
 
-The effect engine should accept a versioned configuration and synchronized time and return a color/intensity sample. Planned parameters include RGB or HEX color, frequency, brightness, duty cycle, pattern and session state. Solid ambient output is the safe starting mode. Strobe needs an explicit warning, frequency cap and emergency stop.
+The room host publishes lighting changes through Socket.IO. The server validates parameters, increments the version and schedules normal changes on its monotonic clock. Blackout takes effect immediately and cancels queued changes. Displays render locally using the shared clock. Strobe requires consent on each output. Disconnecting or hiding the page revokes local consent. Host disconnection blacks out the room. The configurable strobe cap defaults to 2 Hz and cannot exceed 3 Hz.
+
+Displays report their lowest recent clock-probe RTT to the room. The server schedules normal updates with a lead of at least 180 ms, or the highest reported display RTT plus 60 ms, capped at 1200 ms. Updates retain timestamp order when the lead shrinks. This gives slower connections more time to receive changes and cannot guarantee simultaneous screen refreshes. The console shows each display's RTT and the current lead.
 
 ## Music extension
 
