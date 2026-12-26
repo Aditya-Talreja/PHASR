@@ -19,34 +19,116 @@ function hexToRgb(value) {
   return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
 }
 function ColourWheel({ rgb, onChange }) {
-  const hsv = rgbToHsv(rgb);
-  const value = hsv.v || 1;
-  const angle = hsv.h * Math.PI / 180;
-  const marker = { left: (50 + Math.cos(angle) * hsv.s * 46) + '%', top: (50 + Math.sin(angle) * hsv.s * 46) + '%' };
-  function pick(event) {
+  const wheelRef = useRef(null);
+  const markerRef = useRef(null);
+  const selection = useRef(rgbToHsv(rgb));
+  const changeRef = useRef(onChange);
+  const gesture = useRef(null);
+  const frame = useRef(0);
+  const timer = useRef(0);
+  const lastSent = useRef('');
+  const lastSendTime = useRef(0);
+  changeRef.current = onChange;
+
+  function paint(h, s) {
+    const angle = h * Math.PI / 180;
+    if (markerRef.current) {
+      markerRef.current.style.left = (50 + Math.cos(angle) * s * 46) + '%';
+      markerRef.current.style.top = (50 + Math.sin(angle) * s * 46) + '%';
+    }
+  }
+  useEffect(() => {
+    if (!gesture.current) {
+      selection.current = rgbToHsv(rgb);
+      paint(selection.current.h, selection.current.s);
+    }
+  }, [rgb]);
+  useEffect(() => {
+    const wheel = wheelRef.current;
+    const preventScroll = event => { if (event.cancelable) event.preventDefault(); };
+    wheel.addEventListener('touchstart', preventScroll, { passive: false });
+    wheel.addEventListener('touchmove', preventScroll, { passive: false });
+    return () => {
+      wheel.removeEventListener('touchstart', preventScroll);
+      wheel.removeEventListener('touchmove', preventScroll);
+      cancelAnimationFrame(frame.current);
+      clearTimeout(timer.current);
+    };
+  }, []);
+  function sendSelection() {
+    const { h, s, v } = selection.current;
+    const next = hsvToRgb(h, s, v || 1);
+    const key = next.join(',');
+    if (key === lastSent.current) return;
+    lastSent.current = key;
+    lastSendTime.current = performance.now();
+    changeRef.current(next);
+  }
+  function scheduleSend() {
+    const remaining = 50 - (performance.now() - lastSendTime.current);
+    if (remaining <= 0) { clearTimeout(timer.current); timer.current = 0; sendSelection(); }
+    else if (!timer.current) timer.current = setTimeout(() => { timer.current = 0; sendSelection(); }, remaining);
+  }
+  function renderPointer() {
+    frame.current = 0;
+    const active = gesture.current;
+    if (!active) return;
+    const { rect, x, y } = active;
+    const dx = (x - rect.left - rect.width / 2) / (rect.width * .46);
+    const dy = (y - rect.top - rect.height / 2) / (rect.height * .46);
+    const h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    const s = Math.min(1, Math.hypot(dx, dy));
+    selection.current = { h, s, v: active.value };
+    paint(h, s);
+    scheduleSend();
+  }
+  function down(event) {
+    if (gesture.current || (event.pointerType === 'mouse' && event.button !== 0)) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left - rect.width / 2) / (rect.width * .46);
-    const y = (event.clientY - rect.top - rect.height / 2) / (rect.height * .46);
-    const h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-    onChange(hsvToRgb(h, Math.min(1, Math.hypot(x, y)), value));
+    if (!rect.width || !rect.height) return;
+    gesture.current = { id: event.pointerId, rect, x: event.clientX, y: event.clientY, value: selection.current.v || 1 };
+    lastSent.current = '';
+    event.currentTarget.setPointerCapture(event.pointerId);
+    renderPointer();
+  }
+  function move(event) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    active.x = event.clientX; active.y = event.clientY;
+    if (!frame.current) frame.current = requestAnimationFrame(renderPointer);
+  }
+  function finish(event, cancelled = false) {
+    const active = gesture.current;
+    if (!active || active.id !== event.pointerId) return;
+    cancelAnimationFrame(frame.current); frame.current = 0;
+    clearTimeout(timer.current); timer.current = 0;
+    if (!cancelled) {
+      active.x = event.clientX; active.y = event.clientY;
+      renderPointer();
+      clearTimeout(timer.current); timer.current = 0;
+      sendSelection();
+    }
+    gesture.current = null;
   }
   function key(event) {
     const delta = event.shiftKey ? .1 : .02;
-    let { h, s } = hsv;
+    let { h, s, v } = selection.current;
     if (event.key === 'ArrowLeft') h = (h - 5 + 360) % 360;
     else if (event.key === 'ArrowRight') h = (h + 5) % 360;
     else if (event.key === 'ArrowUp') s = Math.min(1, s + delta);
     else if (event.key === 'ArrowDown') s = Math.max(0, s - delta);
     else return;
     event.preventDefault(); event.stopPropagation();
-    onChange(hsvToRgb(h, s, value));
+    selection.current = { h, s, v: v || 1 };
+    paint(h, s);
+    changeRef.current(hsvToRgb(h, s, v || 1));
   }
-  return <div className="colour-wheel" role="slider" tabIndex={0} aria-label="Colour wheel"
-    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(hsv.h) % 360}
-    aria-valuetext={'Hue ' + Math.round(hsv.h) + ' degrees, saturation ' + Math.round(hsv.s * 100) + ' percent'}
-    onKeyDown={key} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); pick(event); }}
-    onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(event); }}>
-    <span className="colour-wheel-marker" style={marker} />
+  return <div ref={wheelRef} className="colour-wheel" role="slider" tabIndex={0} aria-label="Colour wheel"
+    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(rgbToHsv(rgb).h) % 360}
+    aria-valuetext={'Hue ' + Math.round(rgbToHsv(rgb).h) + ' degrees, saturation ' + Math.round(rgbToHsv(rgb).s * 100) + ' percent'}
+    onKeyDown={key} onPointerDown={down} onPointerMove={move}
+    onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)}>
+    <span ref={markerRef} className="colour-wheel-marker" />
   </div>;
 }
 const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
