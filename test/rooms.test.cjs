@@ -70,7 +70,7 @@ test('host schedules lighting for displays and strobe stays frequency limited', 
   assert.equal((await emitAck(display, 'lighting:update', { brightness: 90 })).ok, false);
   const strobe = await emitAck(host, 'lighting:update', { mode: 'strobe', rate: 20 });
   assert.equal(strobe.ok, true);
-  assert.equal(strobe.lighting.rate, 3);
+  assert.equal(strobe.lighting.rate, 4);
   assert.equal(strobe.lighting.maxStrobeHz, 2);
   const received = nextEvent(display, 'lighting:state', payload => payload.lighting.mode === 'pulse');
   const result = await emitAck(host, 'lighting:update', { mode: 'pulse', rgb: [255, 0, 0] });

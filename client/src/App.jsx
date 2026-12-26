@@ -42,6 +42,15 @@ export default function App() {
   const [clockStatus, setClockStatus] = useState({ phase: 'offline', rtt: null });
   const clockStatusRef = useRef(clockStatus);
   const [fullscreen, setFullscreen] = useState(false);
+  const [displaySlot, setDisplaySlot] = useState(0);
+  const [calibration, setCalibration] = useState(() => {
+    try { const value = localStorage.getItem('phasr.display-level'); return value === null ? 100 : Math.max(10, Math.min(100, Number(value) || 100)); }
+    catch { return 100; }
+  });
+  function calibrate(value) {
+    setCalibration(value);
+    try { localStorage.setItem('phasr.display-level', String(value)); } catch {}
+  }
   const [outputOpen, setOutputOpen] = useState(false);
   const socketRef = useRef(null);
   const clockRef = useRef(null);
@@ -125,6 +134,7 @@ export default function App() {
             setError(response?.error || 'Could not reconnect to the room.');
             return;
           }
+          setDisplaySlot(response.displaySlot || 0);
           setRoom({ role: 'display', code: response.code });
           setRoomStatus(response.status);
           history.replaceState(null, '', location.pathname);
@@ -184,9 +194,9 @@ export default function App() {
   useEffect(() => {
     const state = roomStatus?.lighting;
     if (!room || !state || roomStatus.code !== room.code) return;
-    timeline.current.at(clockRef.current?.now() ?? null);
+    timeline.current.at(clockRef.current?.now() ?? null, displaySlot);
     timeline.current.receive(state);
-  }, [roomStatus?.lighting, roomStatus?.code, room?.code]);
+  }, [roomStatus?.lighting, roomStatus?.code, room?.code, displaySlot]);
   useEffect(() => {
     if (view !== 'display') return;
     function key(e) {
@@ -248,7 +258,8 @@ export default function App() {
     socket.emit('room:join', session, response => {
       if (!response?.ok) { setError(response?.error || 'Could not join the room.'); return; }
       saveSession(DISPLAY_SESSION_KEY, session);
-      setRoom({ role: 'display', code: response.code });
+      setDisplaySlot(response.displaySlot || 0);
+          setRoom({ role: 'display', code: response.code });
       setRoomStatus(response.status);
       history.replaceState(null, '', location.pathname);
       setView('display');
@@ -423,6 +434,11 @@ export default function App() {
           <div className="host-status-copy"><strong>{roomStatus?.hostConnected ? 'Host connected' : 'Host reconnecting'}</strong><small>{roomStatus?.displayCount ?? 0} other display(s) connected</small></div>
           <span className="host-status-divider" aria-hidden="true" />
         </div>
+        <details className="display-calibration"><summary>Display calibration</summary>
+          <label>Local brightness <output>{calibration}%</output>
+            <input type="range" min="10" max="100" value={calibration} onChange={e => calibrate(Number(e.target.value))} />
+          </label><p>Adjust this screen only to balance its brightness with the others.</p>
+        </details>
         <div className="display-page-actions"><button className="secondary leave-button" onClick={leaveRoom}>Leave room</button>
         <button className="primary leave-button" onClick={() => outputRef.current?.open()}>Enter fullscreen output <kbd>F</kbd></button></div>
         {error && <p className="error-message" role="alert">{error}</p>}
@@ -432,7 +448,7 @@ export default function App() {
 
       </PageTransition>
 
-      <LightOutput onOpenChange={setOutputOpen} ref={outputRef} timeline={timeline} clock={clockRef} lighting={roomStatus?.lighting}
+      <LightOutput displaySlot={room?.role === 'display' ? displaySlot : 0} calibration={calibration} onOpenChange={setOutputOpen} ref={outputRef} timeline={timeline} clock={clockRef} lighting={roomStatus?.lighting}
         serverReady={Boolean(roomStatus?.lighting)} localDisplay={room?.role === 'display'} connected={status === 'Server connected' && Boolean(room && roomStatus?.hostConnected)} />
     </main>
   );

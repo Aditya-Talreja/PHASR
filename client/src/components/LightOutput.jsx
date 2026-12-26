@@ -1,8 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { sampleLighting } from '../lighting.mjs';
 
-export const LightOutput = forwardRef(function LightOutput({ timeline, clock, lighting, connected, serverReady, localDisplay, onClose, onOpenChange }, ref) {
+
+export const LightOutput = forwardRef(function LightOutput({ timeline, clock, lighting, connected, serverReady, localDisplay, displaySlot = 0, calibration = 100, onClose, onOpenChange }, ref) {
   const element = useRef(null);
   const surface = useRef(null);
   const live = useRef(false);
@@ -56,15 +56,14 @@ useEffect(() => {
     let frame, previous = '';
     function draw() {
       const now = clock.current?.now() ?? null;
-      const state = timeline.current.at(now);
-      const rgb = live.current && !document.hidden ? sampleLighting(state, now, true) : [0, 0, 0];
+      const rgb = live.current && !document.hidden ? timeline.current.sample(now, true, displaySlot).map(v => Math.round(v * calibration / 100)) : [0, 0, 0];
       const color = 'rgb(' + rgb.join(',') + ')';
       if (color !== previous && surface.current) { surface.current.style.backgroundColor = color; previous = color; }
       frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [open, clock, timeline]);
+  }, [open, clock, timeline, displaySlot, calibration]);
   return <div ref={element} className="light-output" hidden={!open} aria-label="Fullscreen lighting output">
     <div ref={surface} className="light-surface" />
     {open && showReadout && connected && lighting && !lighting.blackout && !lighting.paused &&

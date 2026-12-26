@@ -54,3 +54,10 @@
 - [ ] Test network interruption and safe reconnect.
 - [ ] Measure display alignment and document practical limits.
 - [ ] Reduce rendering and network overhead where measurements justify it.
+
+## Session refinements
+
+- [x] Add fade, gradient, soft flicker and display sweep patterns.
+- [x] Blend ordinary changes on the shared timeline and add local brightness calibration.
+- [x] Reduce redundant display status broadcasts.
+- [ ] Measure alignment and transitions on physical displays under varied network conditions.

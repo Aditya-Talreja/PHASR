@@ -51,10 +51,18 @@ For optional hosted testing, Express serves the Vite build from dist/ and Socket
 
 ## Lighting model
 
-The room host publishes lighting changes through Socket.IO. The server validates parameters, increments the version and schedules normal changes on its monotonic clock. Blackout takes effect immediately and cancels queued changes. Displays render locally using the shared clock. Strobe requires consent on each output. Disconnecting or hiding the page revokes local consent. Host disconnection blacks out the room. The configurable strobe cap defaults to 2 Hz and cannot exceed 3 Hz.
+The room host publishes lighting changes through Socket.IO. The server validates parameters, increments the version and schedules normal changes on its monotonic clock. Blackout takes effect immediately and cancels queued changes. Displays render locally using the shared clock. Strobe requires consent on each output. Disconnecting or hiding the page revokes local consent. Host disconnection blacks out the room. The configurable strobe cap defaults to 2 Hz and cannot exceed 4 Hz.
 
 Displays report their lowest recent clock-probe RTT to the room. The server schedules normal updates with a lead of at least 180 ms, or the highest reported display RTT plus 60 ms, capped at 1200 ms. Updates retain timestamp order when the lead shrinks. This gives slower connections more time to receive changes and cannot guarantee simultaneous screen refreshes. The console shows each display's RTT and the current lead.
 
 ## Music extension
 
 Future audio analysis belongs on the host. If added, distribute derived beat or lighting parameters with timestamps so clients continue rendering from the same shared timeline. Do not make clients independently analyze audio.
+
+## Transitions and display calibration
+
+Fade and gradient use the selected accent colour. Soft flicker uses continuous, deterministic brightness variation. Sweep offsets the gradient by a stable room display slot. Slots are assigned on join and retained during the reconnect window.
+
+Each display blends ordinary lighting changes over a configurable duration (250 ms by default) from the output at the shared apply timestamp. Blackout, pause and strobe transitions remain immediate at their scheduled time. A local brightness calibration is stored in each browser and does not alter other displays.
+
+Display RTT reports update the scheduling estimate immediately. Small changes are batched before broadcasting room status to reduce unnecessary UI updates. Reconnection retains display slots during the existing room recovery window. Host disconnection still triggers blackout and requires an explicit restart of output.

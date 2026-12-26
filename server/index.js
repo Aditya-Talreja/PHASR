@@ -164,7 +164,12 @@ io.on('connection', socket => {
       socket.leave(channel(previousCode));
     }
     let client = room.clients.get(clientId);
-    if (!client) client = { clientId, socketId: null, name: '', timer: null };
+    if (!client) {
+      const used = new Set([...room.clients.values()].map(c => c.slot));
+      let slot = 1;
+      while (used.has(slot)) slot++;
+      client = { clientId, slot, socketId: null, name: '', timer: null };
+    }
     clearClientTimer(client);
     client.socketId = socket.id;
     client.name = typeof name === 'string' && name.trim() ? name.trim().slice(0, 24) : 'Display';
@@ -173,7 +178,7 @@ io.on('connection', socket => {
     socket.data.roomCode = normalized;
     socket.data.role = 'display';
     socket.data.clientId = clientId;
-    sendAck(ack, { ok: true, code: normalized, status: snapshot(room) });
+    sendAck(ack, { ok: true, code: normalized, displaySlot: client.slot, status: snapshot(room) });
     broadcastRoom(room);
   });
 
@@ -228,8 +233,14 @@ io.on('connection', socket => {
     const client = room?.clients.get(socket.data.clientId);
     if (socket.data.role !== 'display' || client?.socketId !== socket.id) return;
     const rtt = Number.isFinite(value) && value >= 0 && value <= 2000 ? Math.round(value) : null;
-    if (client.clockRtt === rtt) return;
+    const previous = client.clockRtt;
     client.clockRtt = rtt;
+    const now = performance.now();
+    if (previous === rtt) return;
+    if (previous != null && rtt != null && Math.abs(rtt - (client.reportedRtt ?? previous)) < 15
+        && now - (client.reportedAt ?? 0) < 10000) return;
+    client.reportedRtt = rtt;
+    client.reportedAt = now;
     broadcastRoom(room);
   });
 

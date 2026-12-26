@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MODES, initialLighting } from '../lighting.mjs';
 
-const labels = { solid: 'Solid', pulse: 'Pulse', strobe: 'Strobe', cycle: 'Color cycle' };
+const labels = { solid: 'Solid', pulse: 'Pulse', strobe: 'Strobe', cycle: 'Color cycle', fade: 'Fade', gradient: 'Gradient', flicker: 'Soft flicker', sweep: 'Sweep' };
 const channels = ['Red', 'Green', 'Blue'];
 const colors = ['#ee777f', '#73cb9a', '#829dff'];
 function hsvToRgb(h, s, v) {
@@ -136,6 +136,10 @@ const paths = {
   solid: 'M3 12H25',
   pulse: 'M2 15C6 15 6 5 11 5S16 19 21 19C24 19 25 15 26 12',
   strobe: 'M2 19H7V5H13V19H19V5H25V19H27',
+  fade: 'M2 18L26 6M2 12L14 6M14 18L26 12',
+  gradient: 'M3 5v14M9 5v14M15 5v14M21 5v14M27 5v14',
+  flicker: 'M2 15L7 10 11 14 16 7 21 12 26 9',
+  sweep: 'M3 12H25m-7-7 7 7-7 7',
   cycle: 'M5 12a9 9 0 0 1 16-6l3 3M24 4v5h-5M23 13a9 9 0 0 1-16 6l-3-3M4 21v-5h5'
 };
 function ArrowKeyIcon({ direction }) {
@@ -196,6 +200,7 @@ function RangeSlider({ label, value, min, max, step, update, color, onFocus }) {
 export function LightingDesk({ lighting, send, connected, openOutput, roomCode, warning }) {
   const [draft, setDraft] = useState(lighting || initialLighting());
   const [selected, setSelected] = useState('Red');
+  const [modeError, setModeError] = useState('');
   const current = useRef(draft);
   const pending = useRef(0);
   const sequence = useRef(0);
@@ -210,20 +215,31 @@ export function LightingDesk({ lighting, send, connected, openOutput, roomCode, 
     set({ ...current.current, ...patch });
     send(patch, response => {
       pending.current--;
-      if (id === sequence.current && response?.ok) set(response.lighting);
-      else if (id === sequence.current && !response?.ok) set(lighting || initialLighting());
+      if (id !== sequence.current) return;
+      if (response?.ok) {
+        if (patch.mode && response.lighting?.mode !== patch.mode) {
+          setModeError('This server does not support that mode yet. Restart or redeploy the PHASR server.');
+        }
+        set(response.lighting);
+      } else {
+        if (patch.mode) setModeError(response?.error || 'Could not change the effect mode. Check the room connection.');
+        set(lighting || initialLighting());
+      }
     });
   }
   function mode(value) {
-    change({ mode: value, blackout: false });
+    setModeError(connected ? '' : 'Reconnect to the room to change modes.');
+    if (connected) change({ mode: value, blackout: false, paused: false });
   }
   function stop() { change({ blackout: true }); }
   function nudge(direction, large) {
     const s = current.current;
     if (selected === 'Brightness') change({ brightness: Math.max(0, Math.min(100, s.brightness + direction * (large ? 10 : 3))) });
     else if (selected === 'Duty') change({ duty: Math.max(10, Math.min(50, s.duty + direction * (large ? 10 : 2))) });
-    else if (selected === 'Strobe limit') change({ maxStrobeHz: Math.max(.5, Math.min(3, s.maxStrobeHz + direction * (large ? .5 : .1))) });
-    else if (selected === 'Speed') change({ rate: Math.round(Math.max(.25, Math.min(3, s.rate + direction * (large ? .5 : .15))) * 100) / 100 });
+    else if (selected === 'Strobe limit') change({ maxStrobeHz: Math.max(.5, Math.min(4, s.maxStrobeHz + direction * (large ? .5 : .1))) });
+    else if (selected === 'Transition time') change({ transitionMs: Math.max(0, Math.min(1000, (s.transitionMs ?? 250) + direction * (large ? 100 : 25))) });
+    else if (selected === 'Minimum brightness') change({ minBrightness: Math.max(0, Math.min(100, (s.minBrightness ?? 0) + direction * (large ? 10 : 2))) });
+    else if (selected === 'Speed') change({ rate: Math.round(Math.max(.25, Math.min(4, s.rate + direction * (large ? .5 : .15))) * 100) / 100 });
     else {
       const rgb = [...s.rgb], i = channels.indexOf(selected);
       rgb[i] = Math.max(0, Math.min(255, rgb[i] + direction * (large ? 25 : 5)));
@@ -271,7 +287,8 @@ export function LightingDesk({ lighting, send, connected, openOutput, roomCode, 
           <div className="preview-bottom"><strong>{hex(draft.rgb)}</strong><span>RGB {draft.rgb.join(' / ')}</span></div>
         </div>
         <section className="desk-group"><div className="panel-title"><h2>Effect mode</h2><span>M to cycle</span></div>
-          <div className="mode-grid">{MODES.map(m => <button key={m} aria-pressed={draft.mode === m} className={draft.mode === m ? 'mode-button active' : 'mode-button'} onClick={() => mode(m)}><ModeIcon mode={m} />{labels[m]}</button>)}</div>
+          <div className="mode-grid">{MODES.map(m => <button key={m} aria-pressed={draft.mode === m} className={draft.mode === m ? 'mode-button active' : 'mode-button'} onClick={() => mode(m)}><ModeIcon mode={m} /><span className="mode-label">{labels[m]}</span></button>)}</div>
+          {modeError && <p className="error-message" role="alert">{modeError}</p>}
           {draft.blackout && <button className="secondary resume" onClick={() => change({ blackout: false, mode: 'solid' })}>Resume solid output</button>}
         </section>
         <section className="desk-group colour-palette-section">
@@ -282,6 +299,14 @@ export function LightingDesk({ lighting, send, connected, openOutput, roomCode, 
             <span>{hex(draft.rgb)}</span>
           </label>
         </section>
+        {['fade', 'gradient', 'sweep'].includes(draft.mode) && <section className="desk-group">
+          <div className="panel-title"><h2>Accent colour</h2></div>
+          <label className="custom-colour">Accent
+            <input type="color" value={hex(draft.accent || [255, 100, 45])}
+              onChange={e => change({ accent: hexToRgb(e.target.value), blackout: false })} />
+            <span>{hex(draft.accent || [255, 100, 45])}</span>
+          </label>
+        </section>}
       </div>
       <section className="desk-panel controls-panel tone-dark" aria-label="Light controls">
         <div className="panel-title"><h2>Light controls</h2></div>
@@ -292,9 +317,19 @@ export function LightingDesk({ lighting, send, connected, openOutput, roomCode, 
         <div className="slider-group">
           <h3 className="control-caption">Intensity &amp; timing</h3>
           {slider('Brightness', draft.brightness, 0, 100, 1, v => change({ brightness: v }), Math.round(draft.brightness) + '%')}
-          {slider('Speed', draft.rate, .25, 3, .05, v => change({ rate: v }), Number(draft.rate).toFixed(2) + ' Hz')}
-          {slider('Duty', draft.duty, 10, 50, 1, v => change({ duty: v }), Math.round(draft.duty) + '%')}
-          {slider('Strobe limit', draft.maxStrobeHz ?? 2, .5, 3, .1, v => change({ maxStrobeHz: v }), (draft.maxStrobeHz ?? 2).toFixed(1) + ' Hz')}
+          {slider('Speed', draft.rate, .25, 4, .05, v => change({ rate: v }), Number(draft.rate).toFixed(2) + ' Hz')}
+          {slider('Minimum brightness', draft.minBrightness ?? 0, 0, 100, 1, v => change({ minBrightness: v }), Math.round(draft.minBrightness ?? 0) + '%')}
+            {slider('Duty', draft.duty, 10, 50, 1, v => change({ duty: v }), Math.round(draft.duty) + '%')}
+            {slider('Strobe limit', draft.maxStrobeHz ?? 2, .5, 4, .1, v => change({ maxStrobeHz: v }), (draft.maxStrobeHz ?? 2).toFixed(1) + ' Hz')}
+        </div>
+        <div className="slider-group">
+          <h3 className="control-caption">Transitions</h3>
+          {slider('Transition time', draft.transitionMs ?? 250, 0, 1000, 25, v => change({ transitionMs: v }), (draft.transitionMs ?? 250) + ' ms')}
+          <label className="curve-control">Fade curve
+            <select value={draft.curve ?? 'smooth'} onChange={e => change({ curve: e.target.value })}>
+              <option value="linear">Linear</option><option value="smooth">Smooth</option><option value="ease">Ease in / out</option>
+            </select>
+          </label>
         </div>
         <details className="key-guide"><summary><svg className="key-disclosure-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>Keyboard controls <span>Selected: {selected}</span></summary><p><kbd>R</kbd> <kbd>G</kbd> <kbd>B</kbd> select color · <kbd>I</kbd> brightness · <kbd>S</kbd> speed</p><p><kbd aria-label="Up arrow"><ArrowKeyIcon direction="up" /></kbd> <kbd aria-label="Down arrow"><ArrowKeyIcon direction="down" /></kbd> adjust · <kbd>Shift</kbd> larger steps</p><p><kbd>M</kbd> mode · <kbd>F</kbd> fullscreen · <kbd>Space</kbd> blackout</p></details>
       </section>

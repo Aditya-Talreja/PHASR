@@ -1974,19 +1974,19 @@ h1, h2, h3 { font-family: var(--font-display); }
     conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
   background-size: 100% 100%;
   background-position: center;
-  box-shadow: 0 0 0 3px #16171d, 0 0 0 4px rgb(0 0 0 / 45%);
+  box-shadow: 0 0 0 3px #000, 0 0 0 4px rgb(0 0 0 / 45%);
   touch-action: none;
   cursor: crosshair;
 }
-.desk .colour-wheel:focus-visible { outline: 2px solid #344e9c; outline-offset: 4px; }
+.desk .colour-wheel:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
 .desk .colour-wheel-marker {
   position: absolute;
   width: 18px;
   height: 18px;
   transform: translate(-50%, -50%);
-  border: 2px solid white;
+  border: 2px solid #000;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px #222, 0 1px 4px #0008;
+  box-shadow: 0 0 0 1px #0008, 0 1px 4px #0008;
   pointer-events: none;
 }
 .desk .custom-colour {
@@ -2017,4 +2017,111 @@ h1, h2, h3 { font-family: var(--font-display); }
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+/* Per-screen calibration */
+.display-calibration p { font-size: .9rem; }
+.display-calibration { margin: 16px 0; }
+.display-calibration summary { cursor: pointer; font-weight: 600; }
+.display-calibration label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.display-calibration input { width: 100%; accent-color: #111; }
+
+/* Uniform mode tiles */
+.desk .desk-primary .mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.desk .desk-primary .mode-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid rgb(23 23 23 / 22%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 38%);
+  color: #171717;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+.desk .desk-primary .mode-button svg {
+  width: 27px;
+  height: 23px;
+  flex: 0 0 23px;
+  color: inherit;
+}
+.desk .desk-primary .mode-label {
+  align-self: flex-end;
+  margin-top: auto;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+.desk .desk-primary .mode-button:hover {
+  background: rgb(255 255 255 / 65%);
+  border-color: #171717;
+}
+.desk .desk-primary .mode-button.active {
+  background: #171717;
+  border-color: #171717;
+  color: #fff;
+}
+.desk .desk-primary .mode-button:active { transform: scale(.97); }
+.desk .desk-primary .mode-button:focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+@media (max-width: 720px) {
+  .desk .desk-primary .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk .desk-primary .mode-button { transition: none; }
+}
+
+.desk .desk-grid { align-items: stretch; }
+.desk .controls-panel { align-self: stretch; }
+.desk .controls-panel .slider-group, .desk .controls-panel .desk-slider { flex: 1 0 auto; }
+.desk .curve-control {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.desk .curve-control select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid #474852;
+  border-radius: 10px;
+  background: #25262e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23d8d7df' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: #fff;
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.desk .curve-control select:hover { border-color: #858591; background-color: #30313a; }
+.desk .curve-control select:focus-visible { outline: 2px solid #d8d7df; outline-offset: 2px; }
+.desk .curve-control option { background: #25262e; color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .desk .curve-control select { transition: none; }
+}
+
+/* Keep native dropdowns usable without pointer selection highlights. */
+.setup-shell select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.setup-shell select:focus:not(:focus-visible) { outline: none; }
+.setup-shell select:focus-visible {
+  outline: none;
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px currentColor;
 }
