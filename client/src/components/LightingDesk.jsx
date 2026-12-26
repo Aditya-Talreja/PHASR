@@ -4,8 +4,51 @@ import { MODES, initialLighting } from '../lighting.mjs';
 const labels = { solid: 'Solid', pulse: 'Pulse', strobe: 'Strobe', cycle: 'Color cycle' };
 const channels = ['Red', 'Green', 'Blue'];
 const colors = ['#ee777f', '#73cb9a', '#829dff'];
-const presets = [[80,110,255], [255,55,110], [255,150,45], [30,225,155]];
-const names = ['Ice blue', 'Rose', 'Amber', 'Mint'];
+function hsvToRgb(h, s, v) {
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  const channels = [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h / 60) % 6];
+  return channels.map(n => Math.round((n + m) * 255));
+}
+function rgbToHsv(rgb) {
+  const [r, g, b] = rgb.map(n => n / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+  let h = !delta ? 0 : max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return { h: (h * 60 + 360) % 360, s: max ? delta / max : 0, v: max };
+}
+function hexToRgb(value) {
+  return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+}
+function ColourWheel({ rgb, onChange }) {
+  const hsv = rgbToHsv(rgb);
+  const value = hsv.v || 1;
+  const angle = hsv.h * Math.PI / 180;
+  const marker = { left: (50 + Math.cos(angle) * hsv.s * 46) + '%', top: (50 + Math.sin(angle) * hsv.s * 46) + '%' };
+  function pick(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left - rect.width / 2) / (rect.width * .46);
+    const y = (event.clientY - rect.top - rect.height / 2) / (rect.height * .46);
+    const h = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    onChange(hsvToRgb(h, Math.min(1, Math.hypot(x, y)), value));
+  }
+  function key(event) {
+    const delta = event.shiftKey ? .1 : .02;
+    let { h, s } = hsv;
+    if (event.key === 'ArrowLeft') h = (h - 5 + 360) % 360;
+    else if (event.key === 'ArrowRight') h = (h + 5) % 360;
+    else if (event.key === 'ArrowUp') s = Math.min(1, s + delta);
+    else if (event.key === 'ArrowDown') s = Math.max(0, s - delta);
+    else return;
+    event.preventDefault(); event.stopPropagation();
+    onChange(hsvToRgb(h, s, value));
+  }
+  return <div className="colour-wheel" role="slider" tabIndex={0} aria-label="Colour wheel"
+    aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round(hsv.h) % 360}
+    aria-valuetext={'Hue ' + Math.round(hsv.h) + ' degrees, saturation ' + Math.round(hsv.s * 100) + ' percent'}
+    onKeyDown={key} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); pick(event); }}
+    onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(event); }}>
+    <span className="colour-wheel-marker" style={marker} />
+  </div>;
+}
 const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
 const paths = {
   solid: 'M3 12H25',
@@ -149,8 +192,13 @@ export function LightingDesk({ lighting, send, connected, openOutput, roomCode, 
           <div className="mode-grid">{MODES.map(m => <button key={m} aria-pressed={draft.mode === m} className={draft.mode === m ? 'mode-button active' : 'mode-button'} onClick={() => mode(m)}><ModeIcon mode={m} />{labels[m]}</button>)}</div>
           {draft.blackout && <button className="secondary resume" onClick={() => change({ blackout: false, mode: 'solid' })}>Resume solid output</button>}
         </section>
-        <section className="desk-group"><div className="panel-title"><h2>Color presets</h2></div>
-          <div className="preset-grid">{presets.map((rgb, i) => <button key={names[i]} onClick={() => change({ rgb, blackout: false })}><i style={{ background: hex(rgb) }} />{names[i]}</button>)}</div>
+        <section className="desk-group colour-palette-section">
+          <div className="panel-title"><h2>Colour wheel</h2></div>
+          <ColourWheel rgb={draft.rgb} onChange={rgb => change({ rgb, blackout: false })} />
+          <label className="custom-colour">Custom colour
+            <input type="color" value={hex(draft.rgb)} onChange={e => change({ rgb: hexToRgb(e.target.value), blackout: false })} />
+            <span>{hex(draft.rgb)}</span>
+          </label>
         </section>
       </div>
       <section className="desk-panel controls-panel tone-dark" aria-label="Light controls">
